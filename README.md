@@ -44,8 +44,8 @@ Play another song, loop it, or export it to WAV:
 
 ```sh
 python player.py neon_circuit_song.py --loop
-python player.py demos/pixel_highway_song.py
-python player.py demos/pixel_highway_song.py --wav pixel_highway.wav
+python player.py demos/cryptic_highway_song.py
+python player.py demos/cryptic_highway_song.py --wav cryptic_highway.wav
 ```
 
 ### Player controls
