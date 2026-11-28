@@ -240,6 +240,11 @@ python demo/demo2.py
 python demo/demo3.py
 ```
 
-- `demo1.py`: starfield and glowing sine scroller
-- `demo2.py`: particle tunnel and rainbow glow scroller
-- `demo3.py`: rotating green particle cube and monochrome glowing sine scroller, with independent brightness cycles
+- `demo1.py`: starfield and sine scroller
+<img width="640" height="480" alt="demo1" src="https://github.com/user-attachments/assets/69efa2db-b7b6-41af-971a-5b17794243e5" />
+
+- `demo2.py`: particle tunnel and rainbow scroller
+<img width="640" height="480" alt="demo2" src="https://github.com/user-attachments/assets/a21fabcf-1447-44c7-8dee-e00f64d2254b" />
+
+- `demo3.py`: rotating green particle cube and  sine scroller
+<img width="640" height="480" alt="demo3" src="https://github.com/user-attachments/assets/0554119a-027a-4585-a847-3ca8d6f55814" />
