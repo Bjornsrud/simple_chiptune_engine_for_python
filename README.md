@@ -1,7 +1,7 @@
 # Simple Chiptune Engine for Python (SCEP) V. 1.0
 
 A small four-channel chiptune synthesiser written entirely in Python, using only the standard library.
-SCEP lets you define retro songs as plain Python code, render them to WAV, or play them directly on Windows.
+SCEP lets you define retro songs as plain Python code, render them to WAV, or play them directly.
 
 This project was made for fun and because I dig old-school computer art. =)
 
