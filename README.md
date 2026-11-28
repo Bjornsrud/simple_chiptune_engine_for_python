@@ -3,6 +3,8 @@
 A small four-channel chiptune synthesiser written entirely in Python, using only the standard library.
 SCEP lets you define retro songs as plain Python code, render them to WAV, or play them directly.
 
+Version 1.0 
+
 This project was made for fun and because I dig old-school computer art. =)
 
 **Version 1.0**
@@ -19,9 +21,16 @@ SCEP is released under the GNU General Public License v3.0. See `LICENSE` for de
 - 16-step pattern grid
 - Song definitions in ordinary Python files
 - Offline rendering to 22,050 Hz, 16-bit mono WAV
-- Direct playback on Windows
+- Direct playback (on Windows only in v.1.0)
 - Pausable console player
 - No samples and no third-party packages
+
+### Platform support
+
+SCEP currently only supports audio playback on Windows because it relies on `winsound` and the Windows MCI API. 
+Python's standard library does not provide a cross-platform audio playback interface, and one of the goals of this project is to avoid third-party dependencies.
+
+The synthesiser itself is platform-independent, and generating and exporting songs as WAV files also works on Linux and macOS.
 
 ## Quick start
 
