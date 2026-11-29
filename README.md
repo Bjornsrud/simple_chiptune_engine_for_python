@@ -64,7 +64,7 @@ Run the player from the main project directory:
 python player.py name_of_song.py
 ```
 
-With no song name parameters set, and when ran from the projects root, the player defaults to try to load and play `songs/neon_circuit_song.py`.
+With no song name parameters set, and when ran from the projects root, (e.g. just running `python player.py`), the player defaults to try to load and play `songs/neon_circuit_song.py`.
 
 To play other songs, loop songs, or export songs to WAV:
 
@@ -145,7 +145,7 @@ not an engine constraint. Since the entire song is rendered in memory, longer
 songs require more time and RAM before playback starts.
 
 ```sh
-python player.py demos/after_midnight_song.py
+python player.py songs/after_midnight_song.py
 ```
 
 ## Instruments as of version 1.1
