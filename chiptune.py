@@ -48,6 +48,8 @@ def bass(frequency, length=1): return Note('bass', frequency, length)
 def keys(frequency, length=1): return Note('keys', frequency, length)
 def saw(frequency, length=1): return Note('saw', frequency, length)
 def organ(frequency, length=1): return Note('organ', frequency, length)
+def pulse(frequency, length=1): return Note('pulse', frequency, length)
+def bell(frequency, length=1): return Note('bell', frequency, length)
 def cymbals(length=1): return Note('cymbals', 0, length)
 def clap(length=1): return Note('clap', 0, length)
 def kick(length=1): return Note('kick', 0, length)
@@ -91,6 +93,17 @@ def _samples(instrument, frequency, count):
         partials = [(math.tau * frequency * h, a)
                     for h, a in ((1, .42), (2, .25), (3, .12), (4, .10), (6, .05))
                     if h * frequency < SAMPLE_RATE / 2]
+    elif instrument == 'pulse':
+        # A 25% duty cycle, without DC or harmonics above Nyquist.
+        partials = [(math.tau * frequency * h, .60 * math.sin(math.pi * h / 4) / h,
+                     math.pi * h / 4)
+                    for h in range(1, 17) if h % 4 and 0 < h * frequency < SAMPLE_RATE / 2]
+    elif instrument == 'bell':
+        # Inharmonic overtones with progressively shorter decay times.
+        partials = [(math.tau * frequency * h, a, d)
+                    for h, a, d in ((1, .48, 2.5), (2.01, .21, 7), (2.76, .16, 9),
+                                    (4.07, .10, 14), (5.43, .05, 20))
+                    if h * frequency < SAMPLE_RATE / 2]
     # A handful of inharmonic partials give the cymbal a metallic shimmer.
     metal = tuple(math.tau * f for f in (2137, 3079, 4177, 5639, 7013, 8599))
     for i in range(count):
@@ -119,6 +132,14 @@ def _samples(instrument, frequency, count):
             # Unlike keys(), the harmonics do not rapidly decay after the attack.
             value = sum(a * math.sin(w * t) for w, a in partials)
             value *= .88 + .12 * math.sin(math.tau * 5 * t)
+        elif instrument == 'pulse':
+            # Narrow pulse lead with a little decay and a sustained body.
+            value = sum(a * math.cos(w * t - p) for w, a, p in partials)
+            value *= .80 + .20 * math.exp(-6 * t)
+        elif instrument == 'bell':
+            # The upper partials fade first, leaving a pitched ringing tail.
+            value = sum(a * math.sin(w * t) * math.exp(-d * t)
+                        for w, a, d in partials)
         elif instrument == 'cymbals':
             # High-pass-like noise plus inharmonic tones, with a long decay.
             noise = rng.uniform(-1, 1)
