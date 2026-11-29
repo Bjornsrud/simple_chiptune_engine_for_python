@@ -28,9 +28,9 @@ SCEP is released under the MIT Licence. See `LICENSE` for details.
 SCEP currently only supports audio playback on Windows because it relies on `winsound` and the Windows MCI API.
 Python's standard library does not provide a cross-platform audio playback interface, and one of the goals of this project is to avoid third-party dependencies.
 
-** The synthesiser itself is platform-independent, and generating and exporting songs as WAV files also works on Linux and macOS. **
+**The synthesiser itself is platform-independent, and generating and exporting songs as WAV files also works on Linux and macOS.**
 
-Support for direct playback on MacOS and Linux is planned in future versions. I just have to figure the best way first. :)
+Support for direct playback on MacOS and Linux is planned in future versions. I just have to figure the best way first. =)
 
 ## Included files
 
