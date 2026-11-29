@@ -70,7 +70,7 @@ To play other songs, loop songs, or export songs to WAV:
 
 ```sh
 python player.py songs/cassette_castle_song.py
-python player.py song_name.py --loop
+python player.py songs/low_light_song.py --loop
 python player.py songs/cryptic_highway_song.py --wav cryptic_highway.wav
 ```
 
