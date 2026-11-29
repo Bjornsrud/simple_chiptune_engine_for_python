@@ -20,8 +20,6 @@ SCEP is released under the MIT Licence. See `LICENSE` for details.
 - Song definitions in ordinary Python files
 - Offline rendering to 22,050 Hz, 16-bit mono WAV
 - Direct playback (on Windows only in v.1.0)
-- Pausable console player
-- No samples and no third-party packages
 
 ### Platform support
 
