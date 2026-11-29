@@ -35,6 +35,7 @@ class Note:
     instrument: str
     frequency: float
     length: int
+    smooth: bool = False
 
     def __post_init__(self):
         if type(self.length) is not int or not 1 <= self.length <= STEPS:
@@ -46,9 +47,9 @@ class Note:
 def sine(frequency, length=1): return Note('sine', frequency, length)
 def bass(frequency, length=1): return Note('bass', frequency, length)
 def keys(frequency, length=1): return Note('keys', frequency, length)
-def saw(frequency, length=1): return Note('saw', frequency, length)
+def saw(frequency, length=1, *, smooth=False): return Note('saw', frequency, length, smooth)
 def organ(frequency, length=1): return Note('organ', frequency, length)
-def pulse(frequency, length=1): return Note('pulse', frequency, length)
+def pulse(frequency, length=1, *, smooth=False): return Note('pulse', frequency, length, smooth)
 def bell(frequency, length=1): return Note('bell', frequency, length)
 def cymbals(length=1): return Note('cymbals', 0, length)
 def clap(length=1): return Note('clap', 0, length)
@@ -78,7 +79,7 @@ class Sequence(tuple):
 
 
 @lru_cache(maxsize=256)
-def _samples(instrument, frequency, count):
+def _samples(instrument, frequency, count, release=0, smooth=False):
     """Generate a mono sound with short attack/release to avoid clicks."""
     rng = random.Random(42)
     result = []
@@ -94,10 +95,13 @@ def _samples(instrument, frequency, count):
                     for h, a in ((1, .42), (2, .25), (3, .12), (4, .10), (6, .05))
                     if h * frequency < SAMPLE_RATE / 2]
     elif instrument == 'pulse':
-        # A 25% duty cycle, without DC or harmonics above Nyquist.
-        partials = [(math.tau * frequency * h, .60 * math.sin(math.pi * h / 4) / h,
-                     math.pi * h / 4)
-                    for h in range(1, 17) if h % 4 and 0 < h * frequency < SAMPLE_RATE / 2]
+        # A rounded SID-style pulse with gently moving pulse width.
+        # Preserve the fundamental while softening the upper harmonics.
+        cutoff = 1800
+        partials = [(math.tau * frequency * h,
+                     .55 / h * (1 + (frequency / cutoff) ** 2)
+                     / (1 + (h * frequency / cutoff) ** 2), math.pi * h)
+                    for h in range(1, 13) if 0 < h * frequency < SAMPLE_RATE / 2]
     elif instrument == 'bell':
         # Inharmonic overtones with progressively shorter decay times.
         partials = [(math.tau * frequency * h, a, d)
@@ -106,8 +110,13 @@ def _samples(instrument, frequency, count):
                     if h * frequency < SAMPLE_RATE / 2]
     # A handful of inharmonic partials give the cymbal a metallic shimmer.
     metal = tuple(math.tau * f for f in (2137, 3079, 4177, 5639, 7013, 8599))
-    for i in range(count):
+    for i in range(count + release):
         t = i / SAMPLE_RATE
+        # Gentle vibrato fades in on longer lead notes.
+        pitch_time = t
+        if smooth:
+            depth = .0035 * min(1.0, max(0.0, (t - .08) / .14))
+            pitch_time += depth * math.sin(math.tau * 5 * t) / (math.tau * 5)
         # A short fade at both ends avoids discontinuities between notes.
         envelope = min(1.0, i / 44, (count - 1 - i) / 110)
         if instrument == 'sine':
@@ -125,17 +134,28 @@ def _samples(instrument, frequency, count):
                         if h * frequency < SAMPLE_RATE / 2)
         elif instrument == 'saw':
             # Band-limited additive saw wave, with a mildly decaying envelope.
-            value = sum(a * math.sin(w * t) for w, a in partials)
-            value *= .65 + .35 * math.exp(-6 * t)
+            value = sum(a * math.sin(w * pitch_time) for w, a in partials)
+            value *= (.80 + .20 * math.exp(-6 * t) if smooth
+                      else .65 + .35 * math.exp(-6 * t))
         elif instrument == 'organ':
             # Sustained drawbar-like keys, with an octave and gentle tremolo.
             # Unlike keys(), the harmonics do not rapidly decay after the attack.
             value = sum(a * math.sin(w * t) for w, a in partials)
             value *= .88 + .12 * math.sin(math.tau * 5 * t)
         elif instrument == 'pulse':
-            # Narrow pulse lead with a little decay and a sustained body.
-            value = sum(a * math.cos(w * t - p) for w, a, p in partials)
-            value *= .80 + .20 * math.exp(-6 * t)
+            # Subtle pulse-width modulation gives sustained notes movement.
+            width = .30 + .055 * math.sin(math.tau * 3.2 * t)
+            value = sum(a * math.sin(p * width) * math.cos(w * pitch_time)
+                        for w, a, p in partials) / math.sin(math.pi * width)
+            value *= .88 + .12 * math.exp(-5 * t)
+            if release:
+                # Continue the oscillator through a short exponential release.
+                fade = max(0, i - count) / max(1, release - 1)
+                envelope = min(1.0, i / (SAMPLE_RATE * .010))
+                envelope *= (math.exp(-4 * fade) - math.exp(-4)) / (1 - math.exp(-4))
+            else:
+                envelope = min(1.0, i / (SAMPLE_RATE * .010),
+                               (count - 1 - i) / (SAMPLE_RATE * .018))
         elif instrument == 'bell':
             # The upper partials fade first, leaving a pitched ringing tail.
             value = sum(a * math.sin(w * t) * math.exp(-d * t)
@@ -167,6 +187,14 @@ def _samples(instrument, frequency, count):
             previous_noise = noise
         else:
             value = 0.0
+        if smooth:
+            # Soft attack and rounded release without changing the step grid.
+            attack = min(1.0, i / (SAMPLE_RATE * .022))
+            if release:
+                tail = max(0, i - count + 1) / release
+            else:
+                tail = 1 - min(1.0, (count - 1 - i) / (SAMPLE_RATE * .030))
+            envelope = attack * (.5 + .5 * math.cos(math.pi * tail))
         result.append(value * envelope)
     return tuple(result)
 
@@ -182,22 +210,38 @@ def render(song, bpm=120):
     # Round absolute positions, not individual durations, to prevent drift.
     boundary = lambda step: round(step * samples_per_step)
     mix = array('f', [0]) * boundary(len(patterns) * STEPS)
-    for bar, pattern in enumerate(patterns):
-        for channel in pattern:
+    # Follow each channel across bar boundaries so pulse releases can ring
+    # through rests and briefly overlap the next note's attack.
+    for channel in range(4):
+        events = []
+        for bar, pattern in enumerate(patterns):
             step = bar * STEPS
-            for note in channel:
+            for note in pattern[channel]:
                 start = boundary(step)
                 step += note.length
-                count = boundary(step) - start
-                if note.instrument == 'silence':
-                    continue
-                # Percussion decays naturally; duration still reserves grid steps.
-                limit = {'kick': .35, 'snare': .25, 'hihat': .10, 'clap': .22,
-                         'cymbals': 1.4}.get(note.instrument)
-                if limit is not None:
-                    count = min(count, round(limit * SAMPLE_RATE))
-                for i, sample in enumerate(_samples(note.instrument, note.frequency, count)):
-                    mix[start + i] += sample
+                if note.instrument != 'silence':
+                    events.append((start, boundary(step), note))
+        for index, (start, end, note) in enumerate(events):
+            count = end - start
+            if count <= 0:
+                continue
+            # Percussion decays naturally; duration still reserves grid steps.
+            limit = {'kick': .35, 'snare': .25, 'hihat': .10, 'clap': .22,
+                     'cymbals': 1.4}.get(note.instrument)
+            if limit is not None:
+                count = min(count, round(limit * SAMPLE_RATE))
+            release = 0
+            smooth = note.smooth and note.instrument in ('pulse', 'saw')
+            if note.instrument == 'pulse' or smooth:
+                release = min(round((.160 if smooth else .100) * SAMPLE_RATE), len(mix) - end)
+                if index + 1 < len(events):
+                    next_start, next_end, next_note = events[index + 1]
+                    # Longer overlap only between smooth lead notes.
+                    overlap_ms = .045 if smooth and next_note.smooth else .020
+                    overlap = min(round(overlap_ms * SAMPLE_RATE), (next_end - next_start) // 2)
+                    release = min(release, max(0, next_start + overlap - end))
+            for i, sample in enumerate(_samples(note.instrument, note.frequency, count, release, smooth)):
+                mix[start + i] += sample
     # Fixed headroom prevents clipping even with four simultaneous channels.
     pcm = array('h', (round(max(-1, min(1, v / 4)) * 32767) for v in mix))
     import sys
