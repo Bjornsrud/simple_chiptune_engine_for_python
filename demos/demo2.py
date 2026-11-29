@@ -1,4 +1,4 @@
-# SCEP Demo 3
+# SCEP Demo 2
 import math
 import time
 import tkinter as tk
@@ -8,7 +8,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import chiptune as ct
+import chiptune_engine as ct
 from songs.neon_circuit_song import BPM, SONG
 
 W, H = 800, 600
@@ -40,22 +40,21 @@ def main():
     # Pre-render the whole song before starting the animation clock.
     audio = ct.render(SONG, BPM)
     root = tk.Tk()
-    root.title('SCEP Demo 2 - Playing "Neon Circuit"')
+    root.title(f'SCEP {ct.__version__} Demo 2 - Playing "Neon Circuit"')
     root.resizable(False, False)
     x = max(0, (root.winfo_screenwidth() - W) // 2)
     y = max(0, (root.winfo_screenheight() - H) // 2)
     root.geometry(f'{W}x{H}+{x}+{y}')
-    # The existing SCEP logo is an ASCII PPM. Convert to binary PPM for Tk,
-    # whose PPM reader does not support ASCII P3 on every platform.
+    # Use the existing SCEP icon, if present (including ASCII PPM logos).
     logo = ROOT / 'scep_logo.ppm'
     if logo.is_file():
         try:
-            magic, width, height, maximum, *pixels = logo.read_text().split()
-            if magic == 'P3' and maximum == '255':
-                data = f'P6\n{width} {height}\n255\n'.encode() + bytes(map(int, pixels))
-                icon = tk.PhotoImage(data=data, format='PPM')
-            else:
-                icon = tk.PhotoImage(file=str(logo))
+            raw = logo.read_bytes()
+            if raw.startswith(b'P3'):
+                _, width, height, maximum, *pixels = raw.split()
+                if maximum == b'255':
+                    raw = b'P6\n' + width + b' ' + height + b'\n255\n' + bytes(map(int, pixels))
+            icon = tk.PhotoImage(data=raw, format='PPM')
             root.iconphoto(True, icon)
         except (OSError, ValueError, tk.TclError):
             pass
@@ -146,15 +145,24 @@ def main():
 
     start = 0.0
 
+    frame_job = None
+
     def animate():
+        nonlocal frame_job
         now = time.perf_counter()
         t = now - start
         update_cube(t)
         update_scroller(t)
         remaining = 1 / FPS - (time.perf_counter() - now)
-        root.after(max(1, round(remaining * 1000)), animate)
+        frame_job = root.after(max(1, round(remaining * 1000)), animate)
 
-    root.bind('<Escape>', lambda _: root.destroy())
+    def close():
+        if frame_job is not None:
+            root.after_cancel(frame_job)
+        root.destroy()
+
+    root.bind('<Escape>', lambda _: close())
+    root.protocol('WM_DELETE_WINDOW', close)
     try:
         root.update_idletasks()
         ct.play(audio, loop=True)

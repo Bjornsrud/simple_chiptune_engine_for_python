@@ -7,7 +7,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-import chiptune as ct
+import chiptune_engine as ct
 from songs.low_light_song import BPM, SONG
 
 W, H = 800, 600
@@ -122,7 +122,7 @@ def main():
     audio = ct.render(SONG, BPM)
     plasma = Plasma()
     root = tk.Tk()
-    root.title('SCEP Demo 1 - Playing "Low Light"')
+    root.title(f'SCEP {ct.__version__} Demo 1 - Playing "Low Light"')
     root.resizable(False, False)
     x = max(0, (root.winfo_screenwidth() - W) // 2)
     y = max(0, (root.winfo_screenheight() - H) // 2)
@@ -147,17 +147,27 @@ def main():
     display = tk.PhotoImage(width=W, height=H)
     tk.Label(root, image=display, borderwidth=0, highlightthickness=0,
              padx=0, pady=0, bg='black').pack()
-    root.bind('<Escape>', lambda _: root.destroy())
+
+
+    frame_job = None
 
     def animate():
+        nonlocal frame_job
         now = time.perf_counter()
         t = now - start
         image.configure(data=plasma.frame(t), format='PPM')
         display.tk.call(str(display), 'copy', str(image), '-zoom', SCALE, SCALE)
         # Subtract drawing time from the frame budget; never busy-wait.
         remaining = 1 / FPS - (time.perf_counter() - now)
-        root.after(max(1, round(remaining * 1000)), animate)
+        frame_job = root.after(max(1, round(remaining * 1000)), animate)
 
+    def close():
+        if frame_job is not None:
+            root.after_cancel(frame_job)
+        root.destroy()
+
+    root.bind('<Escape>', lambda _: close())
+    root.protocol('WM_DELETE_WINDOW', close)
     try:
         root.update_idletasks()
         ct.play(audio, loop=True)

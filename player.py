@@ -1,6 +1,7 @@
-# SCEP command-line player V.1.0
+# SCEP 1.2 command-line player
 
 import argparse
+from contextlib import contextmanager
 import io
 from pathlib import Path
 import runpy
@@ -8,34 +9,65 @@ import sys
 import time
 import wave
 
-import chiptune as ct
-from songs.dance_tunnel_song import BPM, SONG
+import chiptune_engine as ct
+
+
+@contextmanager
+def console_keys():
+    """Provide a non-blocking key reader and restore the terminal on exit."""
+    if sys.platform == 'win32':
+        import msvcrt
+
+        def read_key():
+            if msvcrt.kbhit():
+                key = msvcrt.getwch()
+                if key in ('\x00', '\xe0'):
+                    msvcrt.getwch()  # Ignore extended keys.
+                    return None
+                return key.lower()
+        yield read_key
+    else:
+        import os
+        import select
+        import termios
+        import tty
+        fd = sys.stdin.fileno()
+        settings = termios.tcgetattr(fd)
+
+        def read_key():
+            if select.select([fd], [], [], 0)[0]:
+                key = os.read(fd, 1)
+                if key == b'\x1b' and select.select([fd], [], [], .01)[0]:
+                    os.read(fd, 32)  # Ignore terminal escape sequences (arrow keys).
+                    return None
+                return key.decode('ascii', errors='ignore').lower()
+        try:
+            tty.setcbreak(fd)
+            yield read_key
+        finally:
+            termios.tcsetattr(fd, termios.TCSADRAIN, settings)
 
 
 def play_interactive(audio, loop):
-    """Poll console keys and the Windows playback device without busy-waiting."""
-    import msvcrt
-    print('Space/P: pause/resume | Q/Esc: stop and exit', flush=True)
+    """Poll console keys and the playback device without busy-waiting."""
+    print('Space/P: pause/resume | S/Q/Esc: stop and exit', flush=True)
     if loop:
         print('Looping enabled.', flush=True)
-    with ct.Playback(audio) as device:
+    with console_keys() as read_key, ct.Playback(audio) as device:
         device.start()
         while True:
-            if msvcrt.kbhit():
-                key = msvcrt.getwch().lower()
-                if key in ('\x00', '\xe0'):
-                    msvcrt.getwch()
-                elif key in ('s', 'q', '\x1b', '\x03'):
-                    print('Stopped.')
-                    return
-                elif key in (' ', 'p'):
-                    mode = device.mode()
-                    if mode == 'playing':
-                        device.pause()
-                        print('Paused.', flush=True)
-                    elif mode == 'paused':
-                        device.resume()
-                        print('Resumed.', flush=True)
+            key = read_key()
+            if key in ('s', 'q', '\x1b', '\x03'):
+                print('Stopped.')
+                return
+            if key in (' ', 'p'):
+                mode = device.mode()
+                if mode == 'playing':
+                    device.pause()
+                    print('Paused.', flush=True)
+                elif mode == 'paused':
+                    device.resume()
+                    print('Resumed.', flush=True)
             if device.mode() == 'stopped':
                 if not loop:
                     print('Finished.')
@@ -45,7 +77,7 @@ def play_interactive(audio, loop):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description='SCEP Player 1.0')
+    parser = argparse.ArgumentParser(description=f'SCEP Player {ct.__version__}')
     parser.add_argument('song', nargs='?', type=Path,
                         default=Path(__file__).parent / 'songs' / 'neon_circuit_song.py',
                         help='Python song file defining BPM and SONG (default: songs/neon_circuit_song.py)')
@@ -77,10 +109,10 @@ def main(argv=None):
                 raise ValueError('WAV output must not overwrite the song file')
             args.wav.write_bytes(audio)
             print(f'Saved {args.wav}')
-        elif sys.platform != 'win32':
-            raise RuntimeError('Playback requires Windows. Use --wav to export on other platforms.')
+        elif sys.platform not in ('win32', 'darwin'):
+            raise RuntimeError('Playback requires Windows or macOS. Use --wav on other platforms.')
         elif not sys.stdin.isatty():
-            raise RuntimeError('Interactive playback requires a Windows console')
+            raise RuntimeError('Interactive playback requires a terminal')
         else:
             play_interactive(audio, args.loop)
         return 0
