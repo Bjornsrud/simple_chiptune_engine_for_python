@@ -4,7 +4,6 @@
 
 A small four-channel chiptune synthesiser written entirely in Python, using only the standard library.
 SCEP lets you define retro songs as plain Python code, render them to WAV, or play them directly.
-SCEP lets you define retro songs as plain Python code, render them to WAV, or play them directly.
 
 This project was made for fun and because I dig old-school computer art. =)
 
@@ -36,7 +35,6 @@ Support for direct playback on MacOS and Linux is planned in future versions. I 
 ```text
 chiptune.py                     # The SCEP engine itself
 player.py                       # Simple console song player (which can also export songs to .wav)
-
 README.md                       # This file! :)
 LICENSE                         # MIT Licence
 demos/
@@ -55,6 +53,7 @@ songs/
     puddle_song.py              # Example song
     starlight_racer_song.py     # Example song
     sunshine_pixels_song.py     # Example song
+```
 
 ## Quick start
 
@@ -73,7 +72,6 @@ python player.py songs/cassette_castle_song.py
 python player.py song_name.py --loop
 python player.py songs/cryptic_highway_song.py --wav cryptic_highway.wav
 ```
-
 
 ### Player controls
 
@@ -112,7 +110,7 @@ pattern = [kick_channel, percussion, bassline, melody]
 SONG = [pattern] * 8
 ```
 
-Save this as a `.py` file (preferably with *_song.py naming, to differenciate from other python files) and play it with:
+Save this as a `.py` file (preferably with `*_song.py` naming, to differenciate from other python files) and play it with:
 
 ```sh
 python player.py my_song.py
@@ -120,9 +118,9 @@ python player.py my_song.py
 
 ### Arranging longer songs with patterns
 
-There is no size limit for songs in SCEP. The engine uses the concept of a 
-_pattern_ for a single bar containing four channel sequences. For longer 
-arrangements, you can also group bars into reusable sections (larger patterns) 
+There is no size limit for songs in SCEP. The engine uses the concept of a
+_pattern_ for a single bar containing four channel sequences. For longer
+arrangements, you can also group bars into reusable sections (larger patterns)
 using normal Python lists.
 
 For example, if `phrase_a` through `phrase_d` each contain four bars:
@@ -151,19 +149,19 @@ python player.py demos/after_midnight_song.py
 
 ## Instruments as of version 1.1
 
-| Function        | Sound                                      |
-| --------------- | ------------------------------------------ |
-| `sine(C4, 4)`   | Pure sine wave                             |
-| `bass(C2, 2)`   | Square-like bass with odd harmonics        |
-| `keys(E5, 2)`   | Bright, decaying synth keys                |
-| `saw(C4, 4)`    | Bright sawtooth-like wave with harmonics   |
-| `organ(C4, 8)`  | Sustained organ-like tone with gentle tremolo |
-| `kick(4)`       | Pitch-swept electronic bass drum           |
-| `snare(2)`      | Noise mixed with a short tone              |
-| `hihat(1)`      | Short, bright filtered noise               |
-| `clap(2)`       | Three noise bursts and a decaying tail     |
-| `cymbals(8)`    | Metallic crash cymbals with a longer decay |
-| `silence(4)`    | A rest of the specified duration           |
+| Function       | Sound                                        |
+| -------------- | -------------------------------------------- |
+| `sine(C4, 4)`  | Pure sine wave                               |
+| `bass(C2, 2)`  | Square-like bass with odd harmonics           |
+| `keys(E5, 2)`  | Bright, decaying synth keys                   |
+| `saw(C4, 4)`   | Bright sawtooth-like wave with harmonics      |
+| `organ(C4, 8)` | Sustained organ-like tone with gentle tremolo |
+| `kick(4)`      | Pitch-swept electronic bass drum              |
+| `snare(2)`     | Noise mixed with a short tone                 |
+| `hihat(1)`     | Short, bright filtered noise                  |
+| `clap(2)`      | Three noise bursts and a decaying tail        |
+| `cymbals(8)`   | Metallic crash cymbals with a longer decay    |
+| `silence(4)`   | A rest of the specified duration              |
 
 Pitched instruments accept either a frequency in Hz or one of the exported note constants (`C0` through `B8`, including sharps such as `Cs4` and `Fs4`).
 
@@ -241,18 +239,18 @@ with Playback(audio) as device:
 
 See demos 1-4 in `demos/` for some very retro demoscene-inspired examples of integrating SCEP with other programs. =)
 
-### Demo 1, featuring plasma effects 
+### Demo 1, featuring plasma effects
+
 <img width="640" height="480" alt="demo1" src="https://github.com/user-attachments/assets/ca37c541-d4ec-4543-abc4-dd005c025b9c" />
 
 ### Demo 2, featuring rotaing particle cube and sine scroller
+
 <img width="640" height="480" alt="demo2" src="https://github.com/user-attachments/assets/ad83d761-cd06-4c42-8e78-678754ba873c" />
 
-### Demo 3, featuring particle tunnel and scroll text. 
+### Demo 3, featuring particle tunnel and scroll text.
+
 <img width="640" height="480" alt="demo3" src="https://github.com/user-attachments/assets/e9959af2-704b-417d-b1ba-d140af6a31fb" />
 
 ### Demo 4, featuring starfield and sine scroller
+
 <img width="640" height="480" alt="demo4" src="https://github.com/user-attachments/assets/a5966401-917d-4999-b748-754c2aaa438d" />
-
-
-
-
