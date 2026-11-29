@@ -11,7 +11,6 @@ This project was made for fun and because I dig old-school computer art. =)
 ## Licence
 
 SCEP is released under the MIT Licence. See `LICENSE` for details.
-SCEP is released under the MIT Licence. See `LICENSE` for details.
 
 ## Features
 
