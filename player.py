@@ -61,9 +61,15 @@ def main(argv=None):
             raise ValueError('Song file must define BPM and SONG')
         bpm, song = data['BPM'], list(data['SONG'])
         print(f"{data.get('TITLE', args.song.stem)} | {bpm} BPM | {len(song)} bars", flush=True)
-        audio = ct.render(song, bpm)
-        with wave.open(io.BytesIO(audio), 'rb') as wav:
-            seconds = wav.getnframes() / wav.getframerate()
+        print('Loading...', end='', flush=True)
+        try:
+            audio = ct.render(song, bpm)
+            with wave.open(io.BytesIO(audio), 'rb') as wav:
+                seconds = wav.getnframes() / wav.getframerate()
+        except BaseException:
+            print()  # Keep error messages on a new line.
+            raise
+        print('....Done!', flush=True)
         print(f'Duration: {seconds:.2f} seconds', flush=True)
         if args.wav:
             if args.wav.resolve() == args.song.resolve():
