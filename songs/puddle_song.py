@@ -3,7 +3,7 @@ from chiptune import (Sequence, kick, clap, hihat, bass, keys, silence, saw, org
                       A1, A2, G1, G2, F1, F2, E1, E2,
                       A4, C5, D5, E5, F5, G5, B4, Gs4)
 
-TITLE = 'Neon Circuit'
+TITLE = 'Puddle'
 BPM = 138
 
 # A steady four-on-the-floor kick and alternating hats and claps.
