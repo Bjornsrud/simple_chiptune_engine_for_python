@@ -1,4 +1,4 @@
-# Simple Chiptune Engine for Python (SCEP) 1.0 by Bjornsrud
+# Simple Chiptune Engine for Python (SCEP) 1.1 by Bjornsrud
 
 import math
 import random
@@ -11,13 +11,24 @@ from array import array
 from dataclasses import dataclass
 from functools import lru_cache
 
-__version__ = "1.0"
+__version__ = "1.1"
 SAMPLE_RATE = 22050
 STEPS = 16
-# Equal temperament: A4 = 440 Hz. Export note names such as C2, Fs3, A4.
-for octave in range(9):
-    for semitone, name in enumerate(('C', 'Cs', 'D', 'Ds', 'E', 'F', 'Fs', 'G', 'Gs', 'A', 'As', 'B')):
-        globals()[f'{name}{octave}'] = 440 * 2 ** (((octave + 1) * 12 + semitone - 69) / 12)
+# Equal temperament: A4 = 440 Hz. Explicit names also help static analysers.
+def _octave(octave):
+    return tuple(440 * 2 ** (((octave + 1) * 12 + semitone - 69) / 12)
+                 for semitone in range(12))
+
+C0, Cs0, D0, Ds0, E0, F0, Fs0, G0, Gs0, A0, As0, B0 = _octave(0)
+C1, Cs1, D1, Ds1, E1, F1, Fs1, G1, Gs1, A1, As1, B1 = _octave(1)
+C2, Cs2, D2, Ds2, E2, F2, Fs2, G2, Gs2, A2, As2, B2 = _octave(2)
+C3, Cs3, D3, Ds3, E3, F3, Fs3, G3, Gs3, A3, As3, B3 = _octave(3)
+C4, Cs4, D4, Ds4, E4, F4, Fs4, G4, Gs4, A4, As4, B4 = _octave(4)
+C5, Cs5, D5, Ds5, E5, F5, Fs5, G5, Gs5, A5, As5, B5 = _octave(5)
+C6, Cs6, D6, Ds6, E6, F6, Fs6, G6, Gs6, A6, As6, B6 = _octave(6)
+C7, Cs7, D7, Ds7, E7, F7, Fs7, G7, Gs7, A7, As7, B7 = _octave(7)
+C8, Cs8, D8, Ds8, E8, F8, Fs8, G8, Gs8, A8, As8, B8 = _octave(8)
+
 
 @dataclass(frozen=True)
 class Note:
@@ -35,6 +46,9 @@ class Note:
 def sine(frequency, length=1): return Note('sine', frequency, length)
 def bass(frequency, length=1): return Note('bass', frequency, length)
 def keys(frequency, length=1): return Note('keys', frequency, length)
+def saw(frequency, length=1): return Note('saw', frequency, length)
+def organ(frequency, length=1): return Note('organ', frequency, length)
+def cymbals(length=1): return Note('cymbals', 0, length)
 def clap(length=1): return Note('clap', 0, length)
 def kick(length=1): return Note('kick', 0, length)
 def snare(length=1): return Note('snare', 0, length)
@@ -68,6 +82,17 @@ def _samples(instrument, frequency, count):
     result = []
     previous_noise = 0.0
     phase = 0.0
+    # Precompute partials for the new pitched instruments. Exclude frequencies
+    # above Nyquist rather than generating a discontinuous digital sawtooth.
+    if instrument == 'saw':
+        partials = [(math.tau * frequency * h, .55 * (-1) ** (h + 1) / h)
+                    for h in range(1, 13) if h * frequency < SAMPLE_RATE / 2]
+    elif instrument == 'organ':
+        partials = [(math.tau * frequency * h, a)
+                    for h, a in ((1, .42), (2, .25), (3, .12), (4, .10), (6, .05))
+                    if h * frequency < SAMPLE_RATE / 2]
+    # A handful of inharmonic partials give the cymbal a metallic shimmer.
+    metal = tuple(math.tau * f for f in (2137, 3079, 4177, 5639, 7013, 8599))
     for i in range(count):
         t = i / SAMPLE_RATE
         # A short fade at both ends avoids discontinuities between notes.
@@ -85,6 +110,22 @@ def _samples(instrument, frequency, count):
             value = sum(a * math.sin(h * angle) * math.exp(-d * t)
                         for h, a, d in ((1, .55, 3), (2, .22, 9), (3, .13, 14), (4, .08, 20))
                         if h * frequency < SAMPLE_RATE / 2)
+        elif instrument == 'saw':
+            # Band-limited additive saw wave, with a mildly decaying envelope.
+            value = sum(a * math.sin(w * t) for w, a in partials)
+            value *= .65 + .35 * math.exp(-6 * t)
+        elif instrument == 'organ':
+            # Sustained drawbar-like keys, with an octave and gentle tremolo.
+            # Unlike keys(), the harmonics do not rapidly decay after the attack.
+            value = sum(a * math.sin(w * t) for w, a in partials)
+            value *= .88 + .12 * math.sin(math.tau * 5 * t)
+        elif instrument == 'cymbals':
+            # High-pass-like noise plus inharmonic tones, with a long decay.
+            noise = rng.uniform(-1, 1)
+            bright = noise - .85 * previous_noise
+            previous_noise = noise
+            shimmer = sum(math.sin(w * t) for w in metal) / len(metal)
+            value = (.36 * bright + .22 * shimmer) * math.exp(-3.6 * t)
         elif instrument == 'clap':
             # Three short noise bursts followed by a softer noise tail.
             noise = rng.uniform(-1, 1)
@@ -130,7 +171,8 @@ def render(song, bpm=120):
                 if note.instrument == 'silence':
                     continue
                 # Percussion decays naturally; duration still reserves grid steps.
-                limit = {'kick': .35, 'snare': .25, 'hihat': .10, 'clap': .22}.get(note.instrument)
+                limit = {'kick': .35, 'snare': .25, 'hihat': .10, 'clap': .22,
+                         'cymbals': 1.4}.get(note.instrument)
                 if limit is not None:
                     count = min(count, round(limit * SAMPLE_RATE))
                 for i, sample in enumerate(_samples(note.instrument, note.frequency, count)):

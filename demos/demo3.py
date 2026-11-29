@@ -1,5 +1,4 @@
-"""SCEP Demo 3: glowing particle cube and gentle monochrome sine scroller."""
-# SPDX-License-Identifier: GPL-3.0-only
+# SCEP Demo 2
 import math
 import time
 import tkinter as tk
@@ -10,161 +9,129 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import chiptune as ct
-from demos.sunshine_pixels_song import BPM, SONG
+from demos.dance_tunnel_song import BPM, SONG
 
 W, H = 800, 600
+CX, CY = W / 2, 260
 FPS = 30
+NUM_RINGS, DOTS_PER_RING = 28, 24
+RING_SPACING = 40
+DEPTH = NUM_RINGS * RING_SPACING
+TUNNEL_RADIUS, FOCAL_LENGTH = 140, 300
+TUNNEL_SPEED, ROTATION_SPEED = 220, .8
+TWIST, BEND = .008, 65
+SCROLL_SPEED = 145
 MESSAGE = (
-    '   *** SCEP DEMO 3 *** SIMPLE CHIPTUNE ENGINE FOR PYTHON *** '
-    'GREETINGS TO ALL OLD SCHOOL CODERS!! *** '
+    '        *** SCEP DEMO 3 *** SIMPLE CHIPTUNE ENGINE FOR PYTHON *** '
+    ' WHAT DOES THIS SONG REMIND YOU OF? *** '
 )
-FONT_SIZE = 32
-SCROLL_SPEED = 120
-SCROLL_Y = 105
-AMPLITUDE = 27
-FREQUENCY = 0.0135
-WAVE_SPEED = 2.0
 
-GRID_SIZE = 8
-CUBE_SIZE = 230
-CUBE_X, CUBE_Y = W / 2, 365
-CAMERA_DISTANCE = 560
-FOCAL_LENGTH = 460
-ROTATE_X, ROTATE_Y, ROTATE_Z = .65, .9, .3
-# Independent brightness cycles: one beat for the text, three for the cube.
-BEAT = 60 / BPM
-TEXT_GLOW_PERIOD = BEAT
-CUBE_GLOW_PERIOD = BEAT * 3
-
-
-def main():
-    # Pre-render the whole song before starting the animation clock.
-    audio = ct.render(SONG, BPM)
-    root = tk.Tk()
-    root.title('SCEP Demo 3')
-    root.resizable(False, False)
-    x = max(0, (root.winfo_screenwidth() - W) // 2)
-    y = max(0, (root.winfo_screenheight() - H) // 2)
-    root.geometry(f'{W}x{H}+{x}+{y}')
-    # The existing SCEP logo is an ASCII PPM. Convert to binary PPM for Tk,
-    # whose PPM reader does not support ASCII P3 on every platform.
-    logo = ROOT / 'scep_logo.ppm'
-    if logo.is_file():
-        try:
-            magic, width, height, maximum, *pixels = logo.read_text().split()
-            if magic == 'P3' and maximum == '255':
-                data = f'P6\n{width} {height}\n255\n'.encode() + bytes(map(int, pixels))
-                icon = tk.PhotoImage(data=data, format='PPM')
-            else:
-                icon = tk.PhotoImage(file=str(logo))
-            root.iconphoto(True, icon)
-        except (OSError, ValueError, tk.TclError):
-            pass
-    canvas = tk.Canvas(root, width=W, height=H, bg='black', highlightthickness=0)
-    canvas.pack()
-    coords, configure = canvas.coords, canvas.itemconfigure
-    sin, cos = math.sin, math.cos
-
-    # Precompute all colours. The cube palette combines 32 pulse levels
-    # with 16 depth levels so nearby dots are brighter than distant dots.
-    text_colours = [f'#{v:02x}{v:02x}{v:02x}'
-                    for v in (round(55 + 200 * i / 63) for i in range(64))]
-    cube_colours = []
-    for pulse in range(32):
-        row = []
-        for depth in range(16):
-            intensity = (.32 + .68 * pulse / 31) * (.4 + .6 * depth / 15)
-            row.append('#%02x%02x%02x' % (round(34 * intensity),
-                       round(255 * intensity), round(75 * intensity)))
-        cube_colours.append(row)
-
-    # Create a hollow cube of particles; only surface points are necessary.
-    # Keep their original coordinates so rotations never accumulate errors.
-    points = []
-    spacing = CUBE_SIZE / (GRID_SIZE - 1)
-    for ix in range(GRID_SIZE):
-        for iy in range(GRID_SIZE):
-            for iz in range(GRID_SIZE):
-                if not any(i in (0, GRID_SIZE - 1) for i in (ix, iy, iz)):
-                    continue
-                position = tuple(i * spacing - CUBE_SIZE / 2 for i in (ix, iy, iz))
-                sprite = canvas.create_oval(0, 0, 0, 0, fill='#22ff4b', outline='')
-                points.append((*position, sprite))
-    previous_colours = {}
-
-    # Only create enough text sprites to cover the visible window.
-    font = tkfont.Font(family='Courier', size=FONT_SIZE, weight='bold')
-    char_width = max(1, font.measure('M'))
-    letters = [canvas.create_text(0, 0, font=font, tags='scroller')
-               for _ in range(W // char_width + 3)]
-    last_first = last_glow = None
-
-    def update_cube(t):
-        # Rotation about X, Y and Z. Six trigonometric calls per frame,
-        # rather than six calls for every particle.
-        sx, cx = sin(t * ROTATE_X), cos(t * ROTATE_X)
-        sy, cy = sin(t * ROTATE_Y), cos(t * ROTATE_Y)
-        sz, cz = sin(t * ROTATE_Z), cos(t * ROTATE_Z)
-        pulse = round(15.5 + 15.5 * cos(t * math.tau / CUBE_GLOW_PERIOD + math.pi / 2))
-        projected = []
-        for x, y, z, sprite in points:
-            y, z = y * cx - z * sx, y * sx + z * cx
-            x, z = x * cy + z * sy, -x * sy + z * cy
-            x, y = x * cz - y * sz, x * sz + y * cz
-            # Perspective: nearby points appear larger and farther apart.
-            scale = FOCAL_LENGTH / (CAMERA_DISTANCE + z)
-            px, py = CUBE_X + x * scale, CUBE_Y + y * scale
-            size = max(1.4, 3.0 * scale)
-            coords(sprite, px - size, py - size, px + size, py + size)
-            depth = max(0, min(15, round(7.5 - z / 26)))
-            colour = cube_colours[pulse][depth]
-            if previous_colours.get(sprite) != colour:
-                configure(sprite, fill=colour)
-                previous_colours[sprite] = colour
-            projected.append((z, sprite))
-        # Draw distant points first, then near points. The scroller remains
-        # above the entire cube, regardless of particle stacking order.
-        for _, sprite in sorted(projected, reverse=True):
-            canvas.tag_raise(sprite)
-        canvas.tag_raise('scroller')
-
-    def update_scroller(t):
-        nonlocal last_first, last_glow
-        offset = t * SCROLL_SPEED
-        first = int(offset // char_width)
-        fraction = offset % char_width
-        glow = round(31.5 + 31.5 * cos(t * math.tau / TEXT_GLOW_PERIOD))
-        if glow != last_glow:
-            configure('scroller', fill=text_colours[glow])
-            last_glow = glow
-        for i, sprite in enumerate(letters):
-            x = i * char_width - fraction
-            y = SCROLL_Y + AMPLITUDE * sin(x * FREQUENCY + t * WAVE_SPEED)
-            coords(sprite, x, y)
-            if first != last_first:
-                configure(sprite, text=MESSAGE[(first + i) % len(MESSAGE)])
-        last_first = first
-
-    start = 0.0
-
-    def animate():
-        now = time.perf_counter()
-        t = now - start
-        update_cube(t)
-        update_scroller(t)
-        remaining = 1 / FPS - (time.perf_counter() - now)
-        root.after(max(1, round(remaining * 1000)), animate)
-
-    root.bind('<Escape>', lambda _: root.destroy())
+audio = ct.render(SONG, BPM)
+root = tk.Tk()
+root.title('SCEP Demo 3 - Playing "Dance Tunnel"')
+root.resizable(False, False)
+logo = ROOT / 'scep_logo.ppm'
+if logo.is_file():
     try:
-        root.update_idletasks()
-        ct.play(audio, loop=True)
-        start = time.perf_counter()
-        animate()
-        root.mainloop()
-    finally:
-        ct.stop()
+        root.iconphoto(True, tk.PhotoImage(file=str(logo)))
+    except Exception:
+        pass
+x = max(0, (root.winfo_screenwidth() - W) // 2)
+y = max(0, (root.winfo_screenheight() - H) // 2)
+root.geometry(f'{W}x{H}+{x}+{y}')
+canvas = tk.Canvas(root, width=W, height=H, bg='black', highlightthickness=0)
+canvas.pack()
+coords, configure = canvas.coords, canvas.itemconfigure
+sin, cos = math.sin, math.cos
+RAINBOW = [tuple(int(127.5 + 127.5 * math.sin(i * math.tau / 64 + phase))
+                 for phase in (0, math.tau / 3, 2 * math.tau / 3))
+           for i in range(64)]
+RING_COLOURS = [['#%02x%02x%02x' % tuple(int(channel * level / 15) for channel in rgb)
+                 for rgb in RAINBOW] for level in range(16)]
+unit_circle = [(math.cos(i * math.tau / DOTS_PER_RING),
+                math.sin(i * math.tau / DOTS_PER_RING))
+               for i in range(DOTS_PER_RING)]
+rings = []
+for i in range(NUM_RINGS):
+    tag = f'ring{i}'
+    sprites = [canvas.create_oval(-10, -10, -10, -10, outline='', tags=tag)
+               for _ in unit_circle]
+    rings.append([tag, sprites, None])
 
 
-if __name__ == '__main__':
-    main()
+def update_tunnel(t):
+    offset = (-t * TUNNEL_SPEED) % RING_SPACING
+    rotation = t * ROTATION_SPEED
+    bx0, by0 = sin(t), cos(t * 0.7)
+    for i, ring in enumerate(rings):
+        tag, sprites, old_colour = ring
+        z = (NUM_RINGS - 1 - i) * RING_SPACING + offset
+        scale = FOCAL_LENGTH / (z + 30)
+        bx = CX + BEND * (sin(z * 0.006 + t) - bx0) * scale
+        by = CY + BEND * (cos(z * 0.005 + t * 0.7) - by0) * scale
+        radius = (TUNNEL_RADIUS + 25 * sin(z * 0.015 + t * 2)) * scale
+        angle = rotation + z * TWIST
+        ca, sa = cos(angle) * radius, sin(angle) * radius
+        size = max(0.8, min(7, scale * 2.5))
+        level = max(1, min(15, int(15 * (1 - z / DEPTH))))
+        hue = int(z * 0.075 + t * 7.5) & 63
+        colour = (level, hue)
+        if colour != old_colour:
+            configure(tag, fill=RING_COLOURS[level][hue])
+            ring[2] = colour
+        for (ux, uy), sprite in zip(unit_circle, sprites):
+            px = bx + ux * ca - uy * sa
+            py = by + ux * sa + uy * ca
+            coords(sprite, px-size, py-size, px+size, py+size)
+
+canvas.create_rectangle(0, 530, W, H, fill='black', outline='')
+font = tkfont.Font(family='Courier', size=26, weight='bold')
+CHAR_WIDTH = max(1, font.measure('M'))
+SCROLL_Y = 565
+GLOW_PERIOD = 2.2
+SCROLLER_PALETTE = [tuple(int(127.5 + 127.5 * math.sin(i * math.tau / 256 + p))
+                          for p in (0, math.tau / 3, 2 * math.tau / 3))
+                    for i in range(256)]
+visible_chars = W // CHAR_WIDTH + 4
+shadows = [canvas.create_text(0, 0, text='', font=font, anchor='w', fill='#201000')
+           for _ in range(visible_chars)]
+letters = [canvas.create_text(0, 0, text='', font=font, anchor='w', fill='#ffdf70')
+           for _ in range(visible_chars)]
+start = 0.0
+
+def update_scroller(t):
+    offset = t * SCROLL_SPEED
+    first_char = int(offset // CHAR_WIDTH)
+    pixel_offset = offset % CHAR_WIDTH
+    pulse = 0.55 + 0.45 * (0.5 + 0.5 * cos(t * math.tau / GLOW_PERIOD))
+    for i, (shadow, sprite) in enumerate(zip(shadows, letters)):
+        char_index = (first_char + i) % len(MESSAGE)
+        char = MESSAGE[char_index]
+        x = i * CHAR_WIDTH - pixel_offset
+        coords(shadow, x + 2, SCROLL_Y + 2)
+        coords(sprite, x, SCROLL_Y)
+        hue = int(first_char * 7 + i * 11 + t * 80) & 255
+        r, g, b = SCROLLER_PALETTE[hue]
+        brightness = 0.25 + 0.75 * pulse
+        colour = '#%02x%02x%02x' % (int(r * brightness), int(g * brightness), int(b * brightness))
+        configure(shadow, text=char)
+        configure(sprite, text=char, fill=colour)
+
+
+def animate():
+    now = time.perf_counter()
+    t = now - start
+    update_tunnel(t)
+    update_scroller(t)
+    remaining = 1 / FPS - (time.perf_counter() - now)
+    root.after(max(1, round(remaining * 1000)), animate)
+
+root.bind('<Escape>', lambda _: root.destroy())
+try:
+    root.update_idletasks()
+    ct.play(audio, loop=True)
+    start = time.perf_counter()
+    animate()
+    root.mainloop()
+finally:
+    ct.stop()

@@ -1,27 +1,32 @@
-# Simple Chiptune Engine for Python (SCEP) V. 1.0
+# Simple Chiptune Engine for Python (SCEP)
+
+**Version 1.1**
 
 A small four-channel chiptune synthesiser written entirely in Python, using only the standard library.
-SCEP lets you define retro songs as plain Python code, render them to WAV, or play them directly on Windows.
+SCEP lets you define retro songs as plain Python code, render them to WAV, or play them directly.
 
 This project was made for fun and because I dig old-school computer art. =)
 
-**Version 1.0**
-
 ## Licence
 
-SCEP is released under the GNU General Public License v3.0. See `LICENSE` for details.
+SCEP is released under the MIT Licence. See `LICENSE` for details.
 
 ## Features
 
 - Four monophonic channels per pattern
-- Seven built-in instruments: `sine`, `bass`, `keys`, `kick`, `snare`, `hihat`, `clap`
+- Ten built-in instruments: `sine`, `bass`, `keys`, `kick`, `snare`, `hihat`, `clap`, `saw`, `organ`, `cymbals`
 - `silence()` for explicit rests
 - 16-step pattern grid
 - Song definitions in ordinary Python files
 - Offline rendering to 22,050 Hz, 16-bit mono WAV
-- Direct playback on Windows
-- Pausable console player
-- No samples and no third-party packages
+- Direct playback (on Windows only in v.1.1)
+
+### Platform support
+
+SCEP currently only supports audio playback on Windows because it relies on `winsound` and the Windows MCI API.
+Python's standard library does not provide a cross-platform audio playback interface, and one of the goals of this project is to avoid third-party dependencies.
+
+The synthesiser itself is platform-independent, and generating and exporting songs as WAV files also works on Linux and macOS.
 
 ## Quick start
 
@@ -31,14 +36,24 @@ Run the player from the main project directory:
 python player.py
 ```
 
-This loads and plays `neon_circuit_song.py`, an original early-1990s dance-inspired loop.
+This loads and plays `neon_circuit_song.py`, an original early-1990s dance-inspired tune. The updated version features a more varied 64-bar arrangement and uses all three new instruments.
 
 Play another song, loop it, or export it to WAV:
 
 ```sh
 python player.py neon_circuit_song.py --loop
-python player.py demos/pixel_highway_song.py
-python player.py demos/pixel_highway_song.py --wav pixel_highway.wav
+python player.py demos/cryptic_highway_song.py
+python player.py demos/cryptic_highway_song.py --wav cryptic_highway.wav
+```
+
+Version 1.1 also includes two new original 1980s-inspired chiptunes, each approximately two minutes long, showcasing the new instruments:
+
+- `starlight_racer_song.py`: upbeat arcade-style music with fast arpeggios and octave bass (144 BPM, 72 bars).
+- `cassette_castle_song.py`: melodic home-computer adventure music with contrasting major and minor themes (128 BPM, 64 bars).
+
+```sh
+python player.py demos/starlight_racer_song.py
+python player.py demos/cassette_castle_song.py
 ```
 
 ### Player controls
@@ -122,18 +137,23 @@ python player.py demos/after_midnight_song.py
 
 ## Instruments
 
-| Function      | Sound                                  |
-| ------------- | -------------------------------------- |
-| `sine(C4, 4)` | Pure sine wave                         |
-| `bass(C2, 2)` | Square-like bass with odd harmonics    |
-| `keys(E5, 2)` | Bright, decaying synth keys            |
-| `kick(4)`     | Pitch-swept electronic bass drum       |
-| `snare(2)`    | Noise mixed with a short tone          |
-| `hihat(1)`    | Short, bright filtered noise           |
-| `clap(2)`     | Three noise bursts and a decaying tail |
-| `silence(4)`  | A rest of the specified duration       |
+| Function        | Sound                                      |
+| --------------- | ------------------------------------------ |
+| `sine(C4, 4)`   | Pure sine wave                             |
+| `bass(C2, 2)`   | Square-like bass with odd harmonics        |
+| `keys(E5, 2)`   | Bright, decaying synth keys                |
+| `saw(C4, 4)`    | Bright sawtooth-like wave with harmonics   |
+| `organ(C4, 8)`  | Sustained organ-like tone with gentle tremolo |
+| `kick(4)`       | Pitch-swept electronic bass drum           |
+| `snare(2)`      | Noise mixed with a short tone              |
+| `hihat(1)`      | Short, bright filtered noise               |
+| `clap(2)`       | Three noise bursts and a decaying tail     |
+| `cymbals(8)`    | Metallic crash cymbals with a longer decay |
+| `silence(4)`    | A rest of the specified duration           |
 
 Pitched instruments accept either a frequency in Hz or one of the exported note constants (`C0` through `B8`, including sharps such as `Cs4` and `Fs4`).
+
+The new instruments in v.1.1 follow the same conventions as the original instruments: `saw()` and `organ()` take a pitch and duration, while `cymbals()` takes only a duration. Existing songs work without changes.
 
 ## Timing model
 
@@ -194,7 +214,7 @@ with Playback(audio) as device:
         device.resume()
 ```
 
-See demos1-3 in /demos for examples of this.
+See demos 1-4 in `demos/` for examples of integrating SCEP into graphical programs.
 
 ## How it works
 
@@ -212,27 +232,34 @@ chiptune.py                     # The SCEP engine
 player.py                       # Console player and WAV exporter
 neon_circuit_song.py            # Example song
 README.md                       # This file! :)
+LICENSE
 demos/
-    demo1.py                    # Small demoscene-inspired graphical demo playing moonshine_bytes_song
-    demo2.py                    # Small demoscene-inspired graphical demo playing dance_tunnel_song
-    demo3.py                    # Small demoscene-inspired graphical demo playing sunshine_pixels_song
-    after_midnight_song         # Example song
-    moonshine_bytes_song.py     # Example song
-    dance_tunnel_song.py        # Example song
+    demo1.py                    # Small demoscene-inspired graphical demo playing low_light_song
+    demo2.py                    # Small demoscene-inspired graphical demo playing neon_circuit_song
+    demo3.py                    # Small demoscene-inspired graphical demo playing dance_tunnel_song
+    demo4.py                    # Small demoscene-inspired graphical demo playing moonshine_bytes_song
+    after_midnight_song.py      # Example song
+    cassette_castle_song.py     # Example song
     cryptic_highway_song.py     # Example song
+    dance_tunnel_song.py        # Example song
+    low_light_song.py           # Example song
+    moonshine_bytes_song.py     # Example song
+    puddle_song.py              # Example song
+    starlight_racer_song.py     # Example song
     sunshine_pixels_song.py     # Example song
+
+
+
 ```
 
 ## Demos
 
-The demos are examples showing how SCEP can be used in your own python programs:
+The demos are examples showing how SCEP can be used in your own Python programs:
 
 ```sh
-python demo/demo1.py
-python demo/demo2.py
-python demo/demo3.py
+python demos/demo1.py
+python demos/demo2.py
+python demos/demo3.py
+python demos/demo4.py
 ```
 
-- `demo1.py`: starfield and glowing sine scroller
-- `demo2.py`: particle tunnel and rainbow glow scroller
-- `demo3.py`: rotating green particle cube and monochrome glowing sine scroller, with independent brightness cycles
