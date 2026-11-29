@@ -81,8 +81,6 @@ python player.py songs/cryptic_highway_song.py --wav cryptic_highway.wav
 | -------------- | -------------- |
 | Space or P     | Pause / resume |
 | S, Q or Escape | Stop and exit  |
-| Ctrl+C         | Stop and exit  |
-
 
 ## Writing a song
 
