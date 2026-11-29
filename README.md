@@ -37,7 +37,7 @@ Support for direct playback on MacOS and Linux is planned in future versions. I 
 ```text
 chiptune.py                     # The SCEP engine itself
 player.py                       # Simple console song player (which can also export songs to .wav)
-neon_circuit_song.py            # Example song
+
 README.md                       # This file! :)
 LICENSE                         # MIT Licence
 demos/
@@ -52,6 +52,7 @@ songs/
     dance_tunnel_song.py        # Example song
     low_light_song.py           # Example song
     moonshine_bytes_song.py     # Example song
+    neon_circuit_song.py        # Example song
     puddle_song.py              # Example song
     starlight_racer_song.py     # Example song
     sunshine_pixels_song.py     # Example song
@@ -61,10 +62,10 @@ songs/
 Run the player from the main project directory:
 
 ```sh
-python player.py
+python player.py name_of_song.py
 ```
 
-With no parameterss set, it defaults to load and play the song `neon_circuit_song.py` in the root directory.
+With no song name parameters set, and when ran from the projects root, the player defaults to try to load and play `songs/neon_circuit_song.py`.
 
 To play other songs, loop songs, or export songs to WAV:
 
@@ -206,7 +207,7 @@ assert line.steps == 16
 
 ```python
 from chiptune import render, play, stop
-from neon_circuit_song import SONG, BPM
+from songs.neon_circuit_song import SONG, BPM
 
 audio = render(SONG, BPM)
 play(audio, loop=True)

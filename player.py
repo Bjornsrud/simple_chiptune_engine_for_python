@@ -9,6 +9,7 @@ import time
 import wave
 
 import chiptune as ct
+from songs.dance_tunnel_song import BPM, SONG
 
 
 def play_interactive(audio, loop):
@@ -46,8 +47,8 @@ def play_interactive(audio, loop):
 def main(argv=None):
     parser = argparse.ArgumentParser(description='SCEP Player 1.0')
     parser.add_argument('song', nargs='?', type=Path,
-                        default=Path(__file__).with_name('neon_circuit_song.py'),
-                        help='Python song file defining BPM and SONG (default: neon_circuit_song.py)')
+                        default=Path(__file__).parent / 'songs' / 'neon_circuit_song.py',
+                        help='Python song file defining BPM and SONG (default: songs/neon_circuit_song.py)')
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument('--loop', action='store_true', help='Repeat until stopped')
     modes.add_argument('--wav', type=Path, metavar='OUTPUT', help='Export WAV instead of playing')
