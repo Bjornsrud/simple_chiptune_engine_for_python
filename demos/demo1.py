@@ -8,7 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import chiptune as ct
-from low_light_song import BPM, SONG
+from songs.low_light_song import BPM, SONG
 
 W, H = 800, 600
 FPS = 30

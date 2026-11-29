@@ -9,7 +9,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 import chiptune as ct
-from demos.dance_tunnel_song import BPM, SONG
+from songs.dance_tunnel_song import BPM, SONG
 
 W, H = 800, 600
 CX, CY = W / 2, 260
