@@ -28,7 +28,33 @@ SCEP is released under the MIT Licence. See `LICENSE` for details.
 SCEP currently only supports audio playback on Windows because it relies on `winsound` and the Windows MCI API.
 Python's standard library does not provide a cross-platform audio playback interface, and one of the goals of this project is to avoid third-party dependencies.
 
-The synthesiser itself is platform-independent, and generating and exporting songs as WAV files also works on Linux and macOS.
+** The synthesiser itself is platform-independent, and generating and exporting songs as WAV files also works on Linux and macOS. **
+
+Support for direct playback on MacOS and Linux is planned in future versions. I just have to figure the best way first. :)
+
+## Included files
+
+```text
+chiptune.py                     # The SCEP engine itself
+player.py                       # Simple console song player (which can also export songs to .wav)
+neon_circuit_song.py            # Example song
+README.md                       # This file! :)
+LICENSE                         # MIT Licence
+demos/
+    demo1.py                    # Small demoscene-inspired, retro-style graphical demo playing low_light_song
+    demo2.py                    # Small demoscene-inspired retro-style, graphical demo playing neon_circuit_song
+    demo3.py                    # Small demoscene-inspired retro-style graphical demo playing dance_tunnel_song
+    demo4.py                    # Small demoscene-inspired retro-style graphical demo playing moons_bytes_song
+songs/
+    after_midnight_song.py      # Example song
+    cassette_castle_song.py     # Example song
+    cryptic_highway_song.py     # Example song
+    dance_tunnel_song.py        # Example song
+    low_light_song.py           # Example song
+    moonshine_bytes_song.py     # Example song
+    puddle_song.py              # Example song
+    starlight_racer_song.py     # Example song
+    sunshine_pixels_song.py     # Example song
 
 ## Quick start
 
@@ -38,25 +64,16 @@ Run the player from the main project directory:
 python player.py
 ```
 
-This loads and plays `neon_circuit_song.py`, an original early-1990s dance-inspired tune. The updated version features a more varied 64-bar arrangement and uses all three new instruments.
+With no parameterss set, it defaults to load and play the song `neon_circuit_song.py` in the root directory.
 
-Play another song, loop it, or export it to WAV:
-
-```sh
-python player.py neon_circuit_song.py --loop
-python player.py demos/cryptic_highway_song.py
-python player.py demos/cryptic_highway_song.py --wav cryptic_highway.wav
-```
-
-Version 1.1 also includes two new original 1980s-inspired chiptunes, each approximately two minutes long, showcasing the new instruments:
-
-- `starlight_racer_song.py`: upbeat arcade-style music with fast arpeggios and octave bass (144 BPM, 72 bars).
-- `cassette_castle_song.py`: melodic home-computer adventure music with contrasting major and minor themes (128 BPM, 64 bars).
+To play other songs, loop songs, or export songs to WAV:
 
 ```sh
-python player.py demos/starlight_racer_song.py
-python player.py demos/cassette_castle_song.py
+python player.py songs/cassette_castle_song.py
+python player.py song_name.py --loop
+python player.py songs/cryptic_highway_song.py --wav cryptic_highway.wav
 ```
+
 
 ### Player controls
 
@@ -66,7 +83,6 @@ python player.py demos/cassette_castle_song.py
 | S, Q or Escape | Stop and exit  |
 | Ctrl+C         | Stop and exit  |
 
-On startup the player writes the version banner, the song title, BPM and total bar count.
 
 ## Writing a song
 
@@ -78,7 +94,7 @@ from chiptune import (
     A1, E2, A4, C5, E5,
 )
 
-TITLE = 'My First Chiptune'
+TITLE = 'Example Chiptune'
 BPM = 138
 
 kick_channel = Sequence([kick(4)] * 4)
@@ -98,7 +114,7 @@ pattern = [kick_channel, percussion, bassline, melody]
 SONG = [pattern] * 8
 ```
 
-Save this as a `.py` file and play it with:
+Save this as a `.py` file (preferably with *_song.py naming, to differenciate from other python files) and play it with:
 
 ```sh
 python player.py my_song.py
@@ -106,10 +122,10 @@ python player.py my_song.py
 
 ### Arranging longer songs with patterns
 
-There is no song size limit in SCEP. The engine uses the word _pattern_ for a
-single bar containing four channel sequences. For longer arrangements, you
-can also group bars into reusable sections (larger patterns) using normal
-Python lists.
+There is no size limit for songs in SCEP. The engine uses the concept of a 
+_pattern_ for a single bar containing four channel sequences. For longer 
+arrangements, you can also group bars into reusable sections (larger patterns) 
+using normal Python lists.
 
 For example, if `phrase_a` through `phrase_d` each contain four bars:
 
@@ -131,13 +147,11 @@ without changing the engine. The 64-bar section length is a composition choice,
 not an engine constraint. Since the entire song is rendered in memory, longer
 songs require more time and RAM before playback starts.
 
-See `demos/after_midnight_song.py` for a complete original 512-bar example (which will take a few seconds to load)
-
 ```sh
 python player.py demos/after_midnight_song.py
 ```
 
-## Instruments
+## Instruments as of version 1.1
 
 | Function        | Sound                                      |
 | --------------- | ------------------------------------------ |
@@ -156,6 +170,15 @@ python player.py demos/after_midnight_song.py
 Pitched instruments accept either a frequency in Hz or one of the exported note constants (`C0` through `B8`, including sharps such as `Cs4` and `Fs4`).
 
 The new instruments in v.1.1 follow the same conventions as the original instruments: `saw()` and `organ()` take a pitch and duration, while `cymbals()` takes only a duration. Existing songs work without changes.
+
+## How it works
+
+1. Instrument functions create immutable note objects.
+2. `Sequence` validates the 16-step limit.
+3. `render()` converts BPM and note lengths into absolute sample positions.
+4. Waveforms are generated from sine waves, harmonics, filtered noise and simple envelopes.
+5. The four channels are mixed and encoded as a mono WAV file.
+6. Windows playback happens after rendering, so there is no real-time synthesis during playback.
 
 ## Timing model
 
@@ -181,7 +204,7 @@ line = Sequence([
 assert line.steps == 16
 ```
 
-## Using SCEP in your own program
+## Using SCEP in your own programs
 
 ```python
 from chiptune import render, play, stop
@@ -216,37 +239,7 @@ with Playback(audio) as device:
         device.resume()
 ```
 
-See demos 1-4 in `demos/` for examples of integrating SCEP into graphical programs.
+See demos 1-4 in `demos/` for some very retro demoscene-inspired examples of integrating SCEP with other programs. =)
 
-## How it works
 
-1. Instrument functions create immutable note objects.
-2. `Sequence` validates the 16-step limit.
-3. `render()` converts BPM and note lengths into absolute sample positions.
-4. Waveforms are generated from sine waves, harmonics, filtered noise and simple envelopes.
-5. The four channels are mixed and encoded as a mono WAV file.
-6. Windows playback happens after rendering, so there is no real-time synthesis during playback.
-
-## Included files
-
-```text
-chiptune.py                     # The SCEP engine
-player.py                       # Console player and WAV exporter
-neon_circuit_song.py            # Example song
-README.md                       # This file! :)
-LICENSE
-demos/
-    demo1.py                    # Small demoscene-inspired graphical demo playing low_light_song
-    demo2.py                    # Small demoscene-inspired graphical demo playing neon_circuit_song
-    demo3.py                    # Small demoscene-inspired graphical demo playing dance_tunnel_song
-    demo4.py                    # Small demoscene-inspired graphical demo playing moonshine_bytes_song
-    after_midnight_song.py      # Example song
-    cassette_castle_song.py     # Example song
-    cryptic_highway_song.py     # Example song
-    dance_tunnel_song.py        # Example song
-    low_light_song.py           # Example song
-    moonshine_bytes_song.py     # Example song
-    puddle_song.py              # Example song
-    starlight_racer_song.py     # Example song
-    sunshine_pixels_song.py     # Example song
 
