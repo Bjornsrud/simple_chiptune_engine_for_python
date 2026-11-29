@@ -250,18 +250,3 @@ demos/
     starlight_racer_song.py     # Example song
     sunshine_pixels_song.py     # Example song
 
-
-
-```
-
-## Demos
-
-The demos are examples showing how SCEP can be used in your own Python programs:
-
-```sh
-python demos/demo1.py
-python demos/demo2.py
-python demos/demo3.py
-python demos/demo4.py
-```
-
