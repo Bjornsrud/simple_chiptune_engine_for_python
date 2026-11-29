@@ -260,12 +260,13 @@ See demos 0-4 in `demos/` for some very retro demoscene-inspired examples of int
 
 New in v.1.2 is demo 0, playing Copper Dreams, a song inspired by early 90s rave music and made especially for this demo. I think this demo really shows what you can do with the synth engine. It features several different graphical effects that change along with the music, and some of the effects even react to the actual drum beats in the song. Feel free to use the code as a reference for how to time your own demo effects with SCEP-generated music.
 
-[!NOTE]
-The various effects used in the demos in `/demos` are all based directly on the work of a lot of rather ingenious demosceners from the 90s and onward, which would be too many to mention here.
-
-None of the effects are my own inventions. I have merely built upon the work of a lot of different legendary demosceners to make this, so **all** credit for the original effects goes to them.
+> [!NOTE]
+> As mentioned above, yhe various effects used in the demos in `/demos` are all based directly on the work of a lot of rather ingenious demosceners from the 90s and onward.
+> NONE of the effects are my own inventions. I have merely built upon the work of a lot of different legendary demosceners to make this, so **all credit for the original effects** goes to them.
 
 ### Demo 0, featuring various effects, and timing with music
+
+<img width="640" height="480" alt="demo0" src="https://github.com/user-attachments/assets/92dec921-29e1-410e-a0bf-5799cd04262b" />
 
 ### Demo 1, featuring plasma effects
 
