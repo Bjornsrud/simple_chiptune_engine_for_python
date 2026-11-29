@@ -11,7 +11,6 @@ This project was made for fun and because I dig old-school computer art. =)
 ## Licence
 
 SCEP is released under the MIT Licence. See `LICENSE` for details.
-SCEP is released under the MIT Licence. See `LICENSE` for details.
 
 ## Features
 
@@ -238,7 +237,22 @@ with Playback(audio) as device:
         device.resume()
 ```
 
+## Retro Style Demos with vintage Demoscene graphical effects.
+
 See demos 1-4 in `demos/` for some very retro demoscene-inspired examples of integrating SCEP with other programs. =)
+
+### Demo 1, featuring plasma effects 
+<img width="640" height="480" alt="demo1" src="https://github.com/user-attachments/assets/ca37c541-d4ec-4543-abc4-dd005c025b9c" />
+
+### Demo 2, featuring rotaing particle cube and sine scroller
+<img width="640" height="480" alt="demo2" src="https://github.com/user-attachments/assets/ad83d761-cd06-4c42-8e78-678754ba873c" />
+
+### Demo 3, featuring particle tunnel and scroll text. 
+<img width="640" height="480" alt="demo3" src="https://github.com/user-attachments/assets/e9959af2-704b-417d-b1ba-d140af6a31fb" />
+
+### Demo 4, featuring starfield and sine scroller
+<img width="640" height="480" alt="demo4" src="https://github.com/user-attachments/assets/a5966401-917d-4999-b748-754c2aaa438d" />
+
 
 
 
