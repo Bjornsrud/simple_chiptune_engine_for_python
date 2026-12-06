@@ -67,8 +67,6 @@ songs/
 
 > [!NOTE]
 > The graphical effects in the demos are all based directly on the work of some rather ingenious demosceners from the 90s and onwards. There are far too many to mention individually, and it would take some rather serious digital archaeology to determine who originally came up with each effect. Rather than risk leaving anyone out, I'd like to give credit to them all. None mentioned, none forgotten. :)
->
-> So, just to be 100% clear: NONE of these effects are my own inventions. I have merely built upon the work of a lot of legendary demosceners. All credit for the original effects goes to them.
 
 ## Quick start
 
@@ -259,10 +257,6 @@ with Playback(audio) as device:
 See demos 0-4 in `demos/` for some very retro demoscene-inspired examples of integrating SCEP with other programs. =)
 
 New in v.1.2 is demo 0, playing Copper Dreams, a song inspired by early 90s rave music and made especially for this demo. I think this demo really shows what you can do with the synth engine. It features several different graphical effects that change along with the music, and some of the effects even react to the actual drum beats in the song. Feel free to use the code as a reference for how to time your own demo effects with SCEP-generated music.
-
-> [!NOTE]
-> As mentioned above, yhe various effects used in the demos in `/demos` are all based directly on the work of a lot of rather ingenious demosceners from the 90s and onward.
-> NONE of the effects are my own inventions. I have merely built upon the work of a lot of different legendary demosceners to make this, so **all credit for the original effects** goes to them.
 
 ### Demo 0, featuring various effects, and timing with music
 
